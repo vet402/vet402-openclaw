@@ -1,0 +1,58 @@
+{
+  "id": "vet402",
+  "name": "vet402",
+  "description": "Look up vet402 public purchase records before x402 or MPP payment tools pay a URL",
+  "version": "0.1.0",
+  "categories": ["security"],
+  "activation": {
+    "onStartup": true
+  },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "guardTools": {
+        "type": "string",
+        "description": "More payment tools to check before they pay, comma-separated. Added to the defaults in SOURCES.md"
+      },
+      "watchTools": {
+        "type": "string",
+        "description": "Comma-separated watched tools; BLOCK always stops even when someone can approve"
+      },
+      "shellTools": {
+        "type": "string",
+        "description": "More shell tools to inspect for payment commands. Added to exec, gateway_exec, node_exec, sandbox_exec"
+      },
+      "paymentClis": {
+        "type": "string",
+        "description": "More payment CLIs to look for in shell commands. Added to x402-proxy, awal, tempo, agentcash, mppx"
+      },
+      "unknownPolicy": {
+        "type": "string",
+        "enum": ["ask", "allow"],
+        "description": "When vet402 has no record or is unreachable: ask (default) or allow"
+      },
+      "apiBase": {
+        "type": "string",
+        "description": "vet402 API base URL (default https://vet402.com)"
+      },
+      "apiKey": {
+        "type": "string",
+        "description": "Optional free-tier key from https://vet402.com/signup (not logged)"
+      },
+      "timeoutSeconds": {
+        "type": "number",
+        "minimum": 1,
+        "maximum": 120,
+        "description": "HTTP timeout in seconds (default 6)"
+      },
+      "cacheDir": {
+        "type": "string",
+        "description": "Directory for BLOCK disk cache (default ~/.openclaw/plugin-data/vet402/cache)"
+      }
+    }
+  },
+  "contracts": {
+    "tools": ["vet402_check", "vet402_find_sellers"]
+  }
+}

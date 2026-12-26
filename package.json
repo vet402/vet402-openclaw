@@ -1,0 +1,48 @@
+{
+  "name": "@vet402/openclaw-vet402",
+  "version": "0.1.0",
+  "description": "Check vet402 public purchase records before x402 or MPP payment tools run in OpenClaw",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vet402/vet402-openclaw.git"
+  },
+  "homepage": "https://vet402.com",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "!dist/vendor/guard-core/cjs",
+    "openclaw.plugin.json",
+    "README.md",
+    "LICENSE",
+    "SOURCES.md",
+    "CORE_VERSION"
+  ],
+  "peerDependencies": {
+    "openclaw": ">=2026.12.21"
+  },
+  "openclaw": {
+    "extensions": [
+      "./dist/index.js"
+    ],
+    "compat": {
+      "pluginApi": ">=2026.12.21",
+      "minGatewayVersion": "2026.12.21"
+    }
+  },
+  "scripts": {
+    "sync-core": "[ ! -f ../scripts/sync-core.sh ] || sh ../scripts/sync-core.sh",
+    "build": "tsc -p tsconfig.json && rm -rf dist/vendor && cp -R vendor dist/vendor",
+    "prepack": "npm run sync-core && npm run build",
+    "test": "node --experimental-strip-types --test --test-force-exit tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "openclaw": "2026.12.21",
+    "typescript": "^5.7.2"
+  },
+  "allowScripts": {
+    "openclaw@2026.12.21": true
+  }
+}

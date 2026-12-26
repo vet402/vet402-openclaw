@@ -1,0 +1,12 @@
+{
+  "name": "vet402-e2e-fake-pay",
+  "version": "0.0.0",
+  "type": "module",
+  "private": true,
+  "openclaw": {
+    "extensions": ["./index.ts"]
+  },
+  "peerDependencies": {
+    "openclaw": ">=2026.12.21"
+  }
+}

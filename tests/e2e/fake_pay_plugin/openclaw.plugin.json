@@ -1,0 +1,15 @@
+{
+  "id": "vet402_e2e_fake_pay",
+  "name": "vet402 e2e fake pay",
+  "version": "0.0.0",
+  "description": "E2E payment tool counter (registers x402_fetch)",
+  "entry": "./index.ts",
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  },
+  "contracts": {
+    "tools": ["x402_fetch"]
+  }
+}
