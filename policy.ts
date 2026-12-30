@@ -12,7 +12,7 @@ import {
   type Vet402Record,
 } from "./vendor/guard-core/index.js";
 
-export const PLUGIN_VERSION = "0.1.0";
+export const PLUGIN_VERSION = "0.1.1";
 export const USER_AGENT = `vet402-openclaw/${PLUGIN_VERSION}`;
 
 /** Payment tools of OpenClaw plugins and MCP servers (see SOURCES.md). */
@@ -183,8 +183,9 @@ async function decideExtractions(
   const records: Vet402Record[] = [];
   const remember: Array<{ url: string; method: string }> = [];
 
-  for (const ex of extractions) {
-    const record = await recordForUrl(ex.url, ex.method, ledger, signal);
+  // All at once: OpenClaw lets the call run when the hook takes longer than its limit.
+  const looked = await Promise.all(extractions.map((ex) => recordForUrl(ex.url, ex.method, ledger, signal)));
+  for (const record of looked) {
     records.push(record);
     if (record.url && !ledger.isApproved(record.url, record.method)) {
       remember.push({ url: record.url, method: record.method });

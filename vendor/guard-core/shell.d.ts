@@ -1,6 +1,6 @@
 import type { PaymentExtract } from "./types.js";
 /** npm / skill payment CLI binaries (paying invocations only). */
-export declare const DEFAULT_PAYMENT_CLIS: readonly ["x402-proxy", "awal", "tempo", "agentcash", "mppx"];
+export declare const DEFAULT_PAYMENT_CLIS: readonly ["x402-proxy", "awal", "tempo", "agentcash", "mppx", "link-cli"];
 /**
  * Every payment that a shell command makes through a known payment CLI, without duplicates.
  * A payment whose URL cannot be read has `url: null`; it is never dropped. Text that cannot be

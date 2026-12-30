@@ -43,7 +43,7 @@ Naming rule: `openclaw@2026.12.21` docs/plugins/bundles.md, "Tool naming". Every
 | @0xrag/x402-2 | `npx awal@latest x402 pay <url>` | `.openclaw/skills/x402-2/SKILL.md` (installed via `openclaw skills install`) |
 | @nansen-devops/nansen-mpp-payment | `tempo request … <url>` | `nansen-mpp-payment/SKILL.md` |
 
-npm payment CLIs in `paymentClis` default: `x402-proxy`, `awal`, `tempo`, `agentcash`, `mppx` (from `@vet402/guard-core` / core `SOURCES.md`).
+npm payment CLIs in `paymentClis` default: `x402-proxy`, `awal`, `tempo`, `agentcash`, `mppx`, `link-cli` (from `@vet402/guard-core` / core `SOURCES.md`).
 
 Other top-5 x402 skills (lumenfromthefuture/x402, epistemedeus/x402-bazaar-check, meridian-agentic/x402-seller-trust-audit, sukrutkrdg/token-verdict-safe-swap) document library or HTTP flows, not additional payment CLI binaries beyond the npm table.
 

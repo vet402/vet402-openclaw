@@ -1,6 +1,6 @@
 import { CLI_ALIASES, CLI_PROFILES } from "./cli-profiles.js";
 /** npm / skill payment CLI binaries (paying invocations only). */
-export const DEFAULT_PAYMENT_CLIS = ["x402-proxy", "awal", "tempo", "agentcash", "mppx"];
+export const DEFAULT_PAYMENT_CLIS = ["x402-proxy", "awal", "tempo", "agentcash", "mppx", "link-cli"];
 const MAX_DEPTH = 12;
 /** Nested parentheses, substitutions and quotes in one script. */
 const MAX_NESTING = 200;
@@ -126,12 +126,29 @@ function basename(text) {
 }
 /** Homebrew installs the GNU tools with a `g` in front. */
 const gnuName = (name) => (/^g(?:env|xargs|nice|nohup|stdbuf|time|find|timeout)$/.test(name) ? name.slice(1) : name);
-/** `npm:mppx@1.2.3` and `./node_modules/.bin/mppx` are `mppx`; `@scope/mppx` is another package. */
+/** `npm:mppx@1.2.3`, `paycli@npm:@stripe/link-cli`, and `./node_modules/.bin/mppx` are `mppx`. */
 function toolName(text) {
     const spec = text.replace(/^npm:/, "");
-    if (spec.startsWith("@"))
-        return spec;
-    return basename(spec).replace(/(?!^)@.*$/, "");
+    const alias = /^(?:@[^/]+\/)?[^@]+@npm:(.+)$/.exec(spec);
+    const target = alias ? alias[1] : spec;
+    if (target.startsWith("@")) {
+        const slash = target.indexOf("/");
+        if (slash < 0)
+            return target;
+        const versionAt = target.indexOf("@", slash);
+        return versionAt > slash ? target.slice(0, versionAt) : target;
+    }
+    return basename(target).replace(/(?!^)@.*$/, "");
+}
+/** Last `node_modules/…` segment whose name is a known payment CLI (`pnpm` nests packages). */
+function cliFromNodeModulesPath(path, clis) {
+    const re = /(?:^|\/)node_modules\/(?:\.bin\/|@[^/]+\/)?([^/@]+)/g;
+    let matched;
+    for (let hit = re.exec(path); hit; hit = re.exec(path)) {
+        if (clis.includes(hit[1]))
+            matched = hit[1];
+    }
+    return matched;
 }
 function shellQuote(word) {
     return word.dyn ? `"${word.v.replace(/"/g, '\\"')}"` : `'${word.v.replace(/'/g, "'\\''")}'`;
@@ -721,9 +738,9 @@ class Scan {
             this.run(rest, command, depth + 1);
         }
         const file = args.find((word) => !word.v.startsWith("-"));
-        const inside = file && /(?:^|\/)node_modules\/(?:\.bin\/)?([^/@]+)/.exec(file.v);
-        if (file && inside && this.clis.includes(inside[1])) {
-            return this.run([{ ...file, v: inside[1] }, ...args.slice(args.indexOf(file) + 1)], command, depth + 1);
+        const inside = file ? cliFromNodeModulesPath(file.v, this.clis) : undefined;
+        if (file && inside) {
+            return this.run([{ ...file, v: inside }, ...args.slice(args.indexOf(file) + 1)], command, depth + 1);
         }
         // `node "$(which mppx)" <url>`, `node "$(npm root -g)/mppx/dist/cli.js" <url>`
         if (file?.dyn && /\b(?:which|command -v|npm root|npm prefix)\b|node_modules/.test(file.v)) {
@@ -934,6 +951,42 @@ function readFlags(args, spec, stopAtPositional) {
     }
     return { ...out, used: i };
 }
+/**
+ * Options may stand between the words of a subcommand: `link-cli mpp --format json pay <url>` pays.
+ * Moves them behind the subcommand. Other calls come back as they were.
+ */
+function joinSubcommand(rest, profile) {
+    const keys = Object.keys(profile.pay);
+    const words = rest.slice(0, 1);
+    const between = [];
+    let tail = rest.slice(1);
+    const name = () => words.map((word) => word.v).join(" ");
+    const continues = (word) => {
+        if (!word)
+            return false;
+        const next = `${name()} ${word.v}`;
+        return keys.some((key) => key === next || key.startsWith(`${next} `));
+    };
+    while (keys.some((key) => key.startsWith(`${name()} `))) {
+        while (tail[0]?.v.startsWith("-")) {
+            const flags = readFlags(tail.slice(0, 2), profile.global, true);
+            let used = Math.max(1, flags.used);
+            // The word after an unknown option is its value, or already the subcommand.
+            if (flags.doubtful.length)
+                used = !continues(tail[1]) && continues(tail[2]) ? 2 : 1;
+            between.push(...tail.slice(0, used));
+            tail = tail.slice(used);
+        }
+        if (!tail[0])
+            return rest;
+        words.push(tail[0]);
+        tail = tail.slice(1);
+        if (keys.includes(name()))
+            break;
+    }
+    const known = keys.includes(name()) || profile.noPay.has(name());
+    return between.length && known ? [...words, ...between, ...tail] : rest;
+}
 /** The paid URL and method of one CLI call, or null when the call pays nobody. */
 function readInvocation(cli, args) {
     const profile = Object.prototype.hasOwnProperty.call(CLI_PROFILES, cli) ? CLI_PROFILES[cli] : undefined;
@@ -945,15 +998,20 @@ function readInvocation(cli, args) {
     if (profile.subcommandFirst && lead.used > 0 && !/^(?:-c|--config-dir(?:=.*)?|--debug)$/.test(args[0].v)) {
         return readForm(profile.direct, args);
     }
-    const rest = args.slice(lead.used);
+    let rest = args.slice(lead.used);
+    while (rest[0]?.v === "--")
+        rest = rest.slice(1);
     const first = rest[0];
     if (!first)
         return lead.positional.length || lead.doubtful.length ? readForm(profile.direct, args) : null;
     if (first.dyn && !readUrl(first))
         return lead.noPay ? null : { url: null, method: "GET" };
+    rest = joinSubcommand(rest, profile);
     const second = rest[1];
+    const third = rest[2];
     const pair = second ? `${first.v} ${second.v}` : "";
-    for (const [key, used] of [[pair, 2], [first.v, 1]]) {
+    const triple = second && third ? `${first.v} ${second.v} ${third.v}` : "";
+    for (const [key, used] of [[triple, 3], [pair, 2], [first.v, 1]]) {
         if (!key)
             continue;
         const form = Object.prototype.hasOwnProperty.call(profile.pay, key) ? profile.pay[key] : undefined;
@@ -963,7 +1021,8 @@ function readInvocation(cli, args) {
             return lead.noPay ? null : reading;
         }
         if (profile.noPay.has(key)) {
-            if (used === 1 && second?.dyn && Object.keys(profile.pay).some((p) => p.startsWith(`${key} `))) {
+            if (rest.slice(used).some((word) => word.dyn) &&
+                Object.keys(profile.pay).some((pay) => pay.startsWith(`${key} `))) {
                 return { url: null, method: "GET" };
             }
             return null;
@@ -1013,6 +1072,8 @@ function readForm(form, args) {
 }
 /** The URL that a word names, or null when it is computed at run time or is not an http(s) URL. */
 function readUrl(word) {
+    if (/[\r\n]/.test(word.v))
+        return null;
     const text = word.v.trim();
     // Only the part before the query is looked up, so a query that is computed at run time does not hide the seller.
     const fixed = /^(https?:\/\/[^\s*$`?#\\{}]+)\?/i.exec(text)?.[1];

@@ -17,9 +17,20 @@ function askMessage(r, method) {
     const codes = [...(r.reasons?.length ? r.reasons : (r.adverse ?? []))].sort().join(",");
     return { message, ruleKey: `vet402:${r.status}:${codes}:${method} ${r.url}` };
 }
+const RECORDED = new Set(["ALLOW", "WARN", "BLOCK", "unknown"]);
 function decideOne(record, method, opts) {
     const paying = (record.method || method || "GET").toUpperCase();
     const status = record.status;
+    if (!RECORDED.has(status)) {
+        if (opts.unknownPolicy === "allow" && status === "unavailable") {
+            return { outcome: "allow", message: "" };
+        }
+        if (opts.canAsk) {
+            const ask = askMessage(record, paying);
+            return { outcome: "ask", ...ask };
+        }
+        return { outcome: "block", message: denyMessage(record, paying, true) };
+    }
     if (status === "BLOCK") {
         return { outcome: "block", message: denyMessage(record, paying, false) };
     }
@@ -29,7 +40,7 @@ function decideOne(record, method, opts) {
     if (status === "WARN" && onlyNotBought(record)) {
         return { outcome: "allow", message: "" };
     }
-    if (opts.unknownPolicy === "allow" && (status === "unknown" || status === "unavailable")) {
+    if (opts.unknownPolicy === "allow" && status === "unknown") {
         return { outcome: "allow", message: "" };
     }
     if (opts.canAsk) {

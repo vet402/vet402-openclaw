@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
@@ -116,5 +117,39 @@ describe("plugin hook wiring", () => {
     assert.equal(mapped?.block, true);
     assert.match(mapped?.blockReason ?? "", /not made/);
     await mock.close();
+  });
+});
+
+describe("the check ends before OpenClaw stops waiting", () => {
+  const command = [1, 2, 3].map((i) => `tempo request https://s${i}.example/x`).join(" && ");
+  const hook = (api) => api.getBeforeToolCall()({ toolName: "exec", params: { command } }, { sessionKey: "late", sessionId: "late" });
+
+  it("three payments in one command are looked up at the same time", async () => {
+    const server = createServer(() => {});
+    await new Promise((done) => server.listen(0, "127.0.0.1", done));
+    const api = createPluginApi();
+    api.pluginConfig = { apiBase: `http://127.0.0.1:${server.address().port}`, cacheDir, timeoutSeconds: 1 };
+    plugin.register(api);
+    const started = Date.now();
+    const out = await hook(api);
+    server.closeAllConnections();
+    server.close();
+    assert.equal(out.block, true);
+    assert.ok(Date.now() - started < 2_500, `took ${Date.now() - started} ms`);
+  });
+
+  it("a long timeoutSeconds still ends in 12 seconds with the payment stopped", async () => {
+    const server = createServer(() => {});
+    await new Promise((done) => server.listen(0, "127.0.0.1", done));
+    const api = createPluginApi();
+    api.pluginConfig = { apiBase: `http://127.0.0.1:${server.address().port}`, cacheDir, timeoutSeconds: 60 };
+    plugin.register(api);
+    const started = Date.now();
+    const out = await hook(api);
+    server.closeAllConnections();
+    server.close();
+    assert.equal(out.block, true);
+    assert.match(out.blockReason, /12 seconds/);
+    assert.ok(Date.now() - started < 14_000);
   });
 });

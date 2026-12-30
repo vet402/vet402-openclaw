@@ -1,6 +1,6 @@
 {
   "name": "@vet402/openclaw-vet402",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Check vet402 public purchase records before x402 or MPP payment tools run in OpenClaw",
   "type": "module",
   "license": "MIT",

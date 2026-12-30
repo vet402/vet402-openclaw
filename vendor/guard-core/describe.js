@@ -47,7 +47,7 @@ function formatAmount(amount, decimals) {
     return frac ? `${wholeNorm}.${frac}` : wholeNorm;
 }
 /** One name or address. The seller writes these fields, so text with spaces must never reach a sentence. */
-const NAME = /^[\w:./-]{1,128}$/;
+const NAME = /^[\w:./₮-]{1,128}$/;
 /** The value when it is one name, "" when there is none, null when it is anything else. */
 export function plainName(value) {
     if (value === undefined || value === null)

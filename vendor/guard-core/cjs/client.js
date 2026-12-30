@@ -267,6 +267,11 @@ async function fetchDecision(url, method, signal) {
         return (0, describe_js_1.unknown)(url, method, why);
     }
     const resource = res;
+    if (resolved.network_unmatched === true ||
+        resolved.network_unmatched === "true" ||
+        resolved.network_unmatched === 1) {
+        return (0, describe_js_1.unknown)(url, method, "vet402's answer is for another chain than requested, so this URL has no record here.");
+    }
     if (!methodMatches(resource, method)) {
         return (0, describe_js_1.unknown)(url, method, `vet402 has no ${method} record for this URL.`);
     }

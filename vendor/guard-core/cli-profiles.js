@@ -71,6 +71,20 @@ const MPPX_OTHER = options({
     flag: "v verbose y yes j outputjson autoswap",
     noPay: "h help version schema dryrun",
 });
+// 1.7.1 takes `--auth <path>` and the output options out of the arguments first, wherever they stand.
+const LINK_GLOBAL = options({
+    value: "auth filteroutput format tokenlimit tokenoffset",
+    flag: "json update verbose fulloutput help llms llmsfull schema tokencount mcp",
+    noPay: "help llms llmsfull schema",
+});
+const LINK_MPP_PAY = options({
+    value: "spendrequestid approvedchallenge context amount paymentmethodid header H method data " +
+        "auth filteroutput format tokenlimit tokenoffset",
+    flag: "json update verbose test approve useapprovalpolicy fulloutput tokencount mcp",
+    method: "X method",
+    body: "d data",
+    noPay: "help llms llmsfull schema",
+});
 export const CLI_PROFILES = {
     "x402-proxy": {
         global: X402_FETCH,
@@ -126,8 +140,45 @@ export const CLI_PROFILES = {
             "skills", "skill", "help",
         ]),
     },
+    "link-cli": {
+        global: LINK_GLOBAL,
+        pay: {
+            "mpp pay": { options: LINK_MPP_PAY, method: "GET" },
+            "ucp checkout complete": {
+                options: options({
+                    value: "auth spendrequestid business filteroutput format tokenlimit tokenoffset",
+                    flag: "json update verbose fulloutput help llms llmsfull schema tokencount mcp",
+                    noPay: "help llms llmsfull schema",
+                }),
+                method: "POST",
+                urlUnknown: true,
+            },
+        },
+        noPay: new Set([
+            "auth", "auth login", "auth logout", "auth status", "auth upgrade",
+            "mpp", "mpp decode",
+            "spend-request", "spend-request list", "spend-request retrieve", "spend-request create",
+            "spend-request update", "spend-request cancel", "spend-request request-approval",
+            "payment-methods", "payment-methods list", "payment-methods add",
+            "shipping-address", "shipping-address list",
+            "user-info", "user-info retrieve",
+            "approval-policy", "approval-policy retrieve",
+            "attestations", "attestations list", "attestations pop", "attestations request",
+            "credentials", "credentials list", "credentials present", "credentials request",
+            "identity",
+            "report", "balances", "sources", "transactions", "insights",
+            "holdings", "holdings list", "tax-lots", "tax-lots list",
+            // Only "ucp checkout complete" pays. The rest search, or open and change a checkout.
+            "ucp", "ucp catalog", "ucp catalog search", "ucp checkout", "ucp checkout create",
+            "ucp checkout update", "ucp checkout retrieve", "ucp checkout cancel",
+            "demo", "onboard", "serve", "help", "completions", "mcp", "skills", "skill",
+            "test-helpers", "test-helpers spend-request", "test-helpers spend-request approve",
+            "web-bot-auth", "web-bot-auth sign",
+        ]),
+    },
 };
 /** Other binary names of the same CLI: `tempo-request <url>` is `tempo request <url>`. */
 export const CLI_ALIASES = {
     "tempo-request": ["tempo", "request"],
+    "@stripe/link-cli": ["link-cli"],
 };

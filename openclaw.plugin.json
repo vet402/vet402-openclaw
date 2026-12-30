@@ -2,7 +2,7 @@
   "id": "vet402",
   "name": "vet402",
   "description": "Look up vet402 public purchase records before x402 or MPP payment tools pay a URL",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "categories": ["security"],
   "activation": {
     "onStartup": true
@@ -17,7 +17,7 @@
       },
       "watchTools": {
         "type": "string",
-        "description": "Comma-separated watched tools; BLOCK always stops even when someone can approve"
+        "description": "Comma-separated watched tools. BLOCK stops these even when someone can approve"
       },
       "shellTools": {
         "type": "string",
@@ -25,7 +25,7 @@
       },
       "paymentClis": {
         "type": "string",
-        "description": "More payment CLIs to look for in shell commands. Added to x402-proxy, awal, tempo, agentcash, mppx"
+        "description": "More payment CLIs to look for in shell commands. Added to x402-proxy, awal, tempo, agentcash, mppx, link-cli"
       },
       "unknownPolicy": {
         "type": "string",
@@ -44,7 +44,7 @@
         "type": "number",
         "minimum": 1,
         "maximum": 120,
-        "description": "HTTP timeout in seconds (default 6)"
+        "description": "HTTP timeout in seconds (default 6). A payment check stops after 12 seconds in any case"
       },
       "cacheDir": {
         "type": "string",

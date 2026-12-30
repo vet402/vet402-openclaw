@@ -33,7 +33,7 @@ When nobody can approve (cron, heartbeat, headless `agent exec`), rows that woul
 
 `guardTools` are payment tools of OpenClaw plugins and MCP servers (see `SOURCES.md`). `x402_pay` also covers `shop__x402_pay`, on any MCP server.
 
-`shellTools` are `exec` and its Codex names. Payment CLIs (`x402-proxy`, `awal x402 pay`, `tempo request`, `agentcash`, `mppx`, including `;`, subshells, and `bash -c`) are parsed. Every payment URL is checked; the strictest result wins. Text sent to a running shell in one `process` call (`write`, `paste`, `send-keys`) is parsed the same way. In Code Mode, each tool that the program calls is checked.
+`shellTools` are `exec` and its Codex names. Payment CLIs (`x402-proxy`, `awal x402 pay`, `tempo request`, `agentcash`, `mppx`, Stripe Link (`link-cli mpp pay`, `link-cli ucp checkout complete`), including `;`, subshells, and `bash -c`) are parsed. Every payment URL is checked; the strictest result wins. Text sent to a running shell in one `process` call (`write`, `paste`, `send-keys`) is parsed the same way. In Code Mode, each tool that the program calls is checked.
 
 A BLOCK record stops a tool in `watchTools` too.
 
@@ -68,7 +68,7 @@ Set under `plugins.entries.vet402.config` in `openclaw.json`. The first four add
 | `guardTools` | `mpp_fetch,x402_fetch,x_payment,x402_payment,pay_x402,x_request,x402_pay,x402_pay_tool,pay_fetch,pay-fetch` |
 | `watchTools` | empty |
 | `shellTools` | `exec,gateway_exec,node_exec,sandbox_exec` |
-| `paymentClis` | `x402-proxy,awal,tempo,agentcash,mppx` |
+| `paymentClis` | `x402-proxy,awal,tempo,agentcash,mppx,link-cli` |
 | `unknownPolicy` | `ask` |
 | `apiBase` | `https://vet402.com` |
 | `apiKey` | none |
@@ -80,6 +80,14 @@ Set under `plugins.entries.vet402.config` in `openclaw.json`. The first four add
 - Only listed tools and payment CLIs are checked. Add other payment tools to `guardTools`, for example `shop__buy` or `wallet__*`.
 - Not seen: a script that pays by itself, a URL another plugin changes, a command typed in several pieces or changed or recalled with keys (Backspace, Up), and text typed into the `terminal` tool or the native Codex shell (`tools.deny: ["process"]` turns that off).
 - Records without a method count as GET only.
-- Answers can be ten minutes old.
+- An answer is reused for up to five minutes.
+- A payment check stops after 12 seconds, even with a longer `timeoutSeconds`. The payment is not made then, and a second try usually has the answer.
+
+## Changes (0.1.1)
+
+- Several payments in one command are looked up at the same time, and the check ends before OpenClaw stops waiting for it. In 0.1.0, three slow lookups in one command could let the payments run unchecked.
+- Shell guards now spot Stripe Link payment commands such as `link-cli mpp pay` and `link-cli ucp checkout complete`, including common `npx` and `pnpm` forms.
+- Payments inside `package.json` scripts or your own wrapper scripts are still not seen.
+- Bundled `@vet402/guard-core` is updated (see `CORE_VERSION`).
 
 MIT license. Bundled `@vet402/guard-core` (`vendor/guard-core`, see `CORE_VERSION`).

@@ -23,7 +23,7 @@ export function settings(overrides = {}) {
     guardTools: ["mpp_fetch"],
     watchTools: [],
     shellTools: ["exec"],
-    paymentClis: ["x402-proxy", "awal", "tempo", "agentcash", "mppx"],
+    paymentClis: ["x402-proxy", "awal", "tempo", "agentcash", "mppx", "link-cli"],
     unknownPolicy: "ask",
     ...overrides,
   };

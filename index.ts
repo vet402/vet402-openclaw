@@ -17,6 +17,7 @@ import {
   PLUGIN_VERSION,
   settingsFromConfig,
   USER_AGENT,
+  type HookDecision,
 } from "./policy.ts";
 const CHECK_SCHEMA = {
   type: "object",
@@ -39,6 +40,28 @@ const FIND_SCHEMA = {
   required: ["query"],
   additionalProperties: false,
 } as const;
+
+/** OpenClaw lets the call run when this hook throws or takes more than 15 seconds, so it answers before that. */
+const HOOK_BUDGET_MS = 12_000;
+
+async function answerInTime(work: Promise<HookDecision>): Promise<HookDecision> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<HookDecision>((resolve) => {
+    timer = setTimeout(
+      () => resolve({ kind: "block", message: "vet402 did not finish the check in 12 seconds, so nothing was paid. Try again." }),
+      HOOK_BUDGET_MS,
+    );
+  });
+  const failed = (): HookDecision => ({
+    kind: "block",
+    message: "vet402 could not finish the check, so nothing was paid. Try again.",
+  });
+  try {
+    return await Promise.race([work.catch(failed), late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 const MAX_CONVERSATIONS = 1000;
 const ledgers = new Map<string, ApprovalLedger>();
@@ -194,7 +217,7 @@ export default definePluginEntry({
           ? (event.params as Record<string, unknown>)
           : {};
       const ledger = sessionLedger(ctx);
-      const decision = await evaluateBeforeTool(
+      const decision = await answerInTime(evaluateBeforeTool(
         event.toolName,
         params,
         settings,
@@ -207,7 +230,7 @@ export default definePluginEntry({
         },
         ledger,
         ctx.abortSignal,
-      );
+      ));
       return hookDecisionToOpenClaw(
         decision,
         (rows) => {
