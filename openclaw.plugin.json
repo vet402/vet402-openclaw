@@ -2,7 +2,7 @@
   "id": "vet402",
   "name": "vet402",
   "description": "Look up vet402 public purchase records before x402 or MPP payment tools pay a URL",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "categories": ["security"],
   "activation": {
     "onStartup": true

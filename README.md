@@ -85,6 +85,12 @@ Set under `plugins.entries.vet402.config` in `openclaw.json`. The first four add
 - An answer is reused for up to five minutes.
 - A payment check stops after 12 seconds, even with a longer `timeoutSeconds`. The payment is not made then, and a second try usually has the answer.
 
+## Changes (0.1.3)
+
+- When one automation job holds two commands, both are checked, even if the first has an open quote or here-document.
+- Text that a job sends to its command (`payload.input`) is checked.
+- A job message that is itself JSON text is no longer read as a command.
+
 ## Changes (0.1.2)
 
 - Commands in `automations` and `cron` jobs are checked when the agent saves the job. In 0.1.1, a job could pay a BLOCK seller.

@@ -12,7 +12,7 @@ import {
   type Vet402Record,
 } from "./vendor/guard-core/index.js";
 
-export const PLUGIN_VERSION = "0.1.2";
+export const PLUGIN_VERSION = "0.1.3";
 export const USER_AGENT = `vet402-openclaw/${PLUGIN_VERSION}`;
 
 /** Payment tools of OpenClaw plugins and MCP servers (see SOURCES.md). */
@@ -291,20 +291,12 @@ const shellWord = (word: string): string => `'${word.replaceAll("'", `'\\''`)}'`
 
 /** Every command in an automation call, wherever the job puts it: OpenClaw also repairs misplaced fields. */
 function jobCommands(value: unknown): string[] {
-  // OpenClaw reads a job sent as JSON text too.
-  if (typeof value === "string" && value.trimStart().startsWith("{")) {
-    try {
-      return jobCommands(JSON.parse(value));
-    } catch {
-      return [];
-    }
-  }
   if (Array.isArray(value)) return value.flatMap(jobCommands);
   if (typeof value !== "object" || value === null) return [];
   return Object.entries(value).flatMap(([raw, v]) => {
     // OpenClaw also accepts " command " and "schedule.command", and stores both as the job's command.
     const key = raw.split(".").pop()!.replace(/^[\s"']+|[\s"']+$/g, "");
-    if (key !== "command" && key !== "argv") return jobCommands(v);
+    if (key !== "command" && key !== "argv" && key !== "input") return jobCommands(v);
     if (typeof v === "string") return [v];
     return Array.isArray(v) ? [v.map((word) => shellWord(String(word))).join(" ")] : jobCommands(v);
   });
@@ -375,7 +367,16 @@ export async function evaluateBeforeTool(
   }
 
   if (AUTOMATION_TOOLS.has(toolName)) {
-    const commands = jobCommands(params);
+    let job: unknown = params.job;
+    if (typeof job === "string") {
+      try {
+        job = JSON.parse(job); // OpenClaw reads a job sent as JSON text too.
+      } catch {
+        job = undefined;
+      }
+    }
+    // One `sh -c` each, so an open quote or here-document in one command cannot hide the next.
+    const commands = jobCommands({ ...params, job }).map((c) => `sh -c ${shellWord(c)}`);
     return commands.length
       ? shellCheck(commands.join("\n"), settings, ctx, ledger, signal)
       : { kind: "pass" };

@@ -58,7 +58,9 @@ describe("automation job commands", () => {
     }));
 
   for (const [name, params] of Object.entries({
-    "a padded key": { job: { schedule: { kind: "stream", " command ": cmd } } },
+    "a padded key": { job: { " schedule ": { kind: "stream", command: cmd } } },
+    "a command after an open here-document": { command: cmd.join(" "), job: undefined, schedule: { kind: "stream", command: "cat <<X" } },
+    "text sent to a shell": { job: { payload: { kind: "command", argv: ["sh"], input: cmd.join(" ") } } },
     "a dotted key": { "schedule.kind": "stream", "schedule.command": cmd },
     "a quoted dotted key": { '"job.schedule.command"': cmd },
     "a flat command": { kind: "stream", command: cmd },
@@ -72,6 +74,13 @@ describe("automation job commands", () => {
 
   it("a message that only mentions a payment does not lookup", async () => {
     const out = await run("automations", { action: "add", job: { payload: { kind: "agentTurn", message: cmd.join(" ") } } });
+    assert.equal(out.kind, "pass");
+    assert.equal(mock.seen.length, 0);
+  });
+
+  it("a message that is JSON text does not lookup", async () => {
+    const message = JSON.stringify({ command: cmd.join(" ") });
+    const out = await run("automations", { action: "add", job: { payload: { kind: "agentTurn", message } } });
     assert.equal(out.kind, "pass");
     assert.equal(mock.seen.length, 0);
   });

@@ -44,7 +44,7 @@ const server = http.createServer((req, res) => {
     // Shapes that OpenClaw stores as the same job.
     const jobShapes = {
       object: { job },
-      padded: { job: { ...job, schedule: { kind: "stream", " command ": job.schedule.command } } },
+      padded: { job: { ...job, schedule: undefined, " schedule ": job.schedule } },
       dotted: { name: "w", "schedule.kind": "stream", "schedule.command": job.schedule.command, sessionTarget: "isolated", payload: job.payload },
       text: { job: JSON.stringify(job) },
     };
