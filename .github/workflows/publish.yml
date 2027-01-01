@@ -1,0 +1,33 @@
+# Publishes the package file attached to a release to npm. Nothing is rebuilt here:
+# the SHA256SUMS file of the release must match, or the run stops.
+name: publish
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, for example v0.1.1
+        required: true
+permissions: {}
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Download the release file and check it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          mkdir dist
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dist
+          cd dist
+          sha256sum --check --strict SHA256SUMS
+          ls -l
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm --version
+      - run: npm publish ./dist/*.tgz --access public --ignore-scripts
