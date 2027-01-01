@@ -54,3 +54,5 @@ Other top-5 x402 skills (lumenfromthefuture/x402, epistemedeus/x402-bazaar-check
 | `exec` | `openclaw@2026.12.21` docs/tools/exec.md |
 | `gateway_exec`, `node_exec`, `sandbox_exec` | `openclaw@2026.12.21` docs/plugins/codex-harness.md |
 | `process`, `gateway_process`, `sandbox_process` | `openclaw@2026.12.21` docs/gateway/background-process.md, docs/plugins/codex-harness.md |
+| `automations`, `cron` (`add`, `update`, `plan`) | `openclaw@2026.12.21` docs/automation/cron-jobs.md; nested `command` and `argv` |
+| `terminal` (`input`) | `openclaw@2026.12.21` docs/web/control-ui/panels.md |

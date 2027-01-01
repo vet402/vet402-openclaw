@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Real OpenClaw e2e: mock LLM returns one payment tool or exec; counter records pay executions.
- * Usage: node run.mjs <block|allow|missing> <tool|shell|mcp|codemode|benign> [extra exec command]
+ * Usage: node run.mjs <block|allow|missing> <tool|shell|mcp|codemode|benign|automation> [extra exec command, or job shape: object|padded|dotted|text]
  */
 import { spawn } from "node:child_process";
 import {
@@ -23,7 +23,7 @@ const mode = process.argv[3];
 const extraCommand = process.argv[4];
 
 const validScenario = ["block", "allow", "missing"].includes(scenario);
-const validMode = ["tool", "shell", "mcp", "benign", "codemode"].includes(mode);
+const validMode = ["tool", "shell", "mcp", "benign", "codemode", "automation"].includes(mode);
 if (!validScenario || !validMode) {
   console.error("usage: run.mjs block|allow|missing tool|shell|mcp|benign|codemode");
   process.exit(2);
@@ -41,12 +41,13 @@ const binDir = join(work, "bin");
 mkdirSync(binDir, { recursive: true });
 mkdirSync(home, { recursive: true });
 
+const counterPath = join(work, "pay.count");
 const tempoSh = join(binDir, "tempo");
 writeFileSync(
   tempoSh,
   `#!/bin/sh
 if [ "$1" = "request" ]; then
-  C="$VET402_E2E_PAY_COUNTER"
+  C="${counterPath}"
   if [ -n "$C" ]; then
     N=0
     [ -f "$C" ] && N=$(cat "$C")
@@ -62,7 +63,6 @@ chmodSync(tempoSh, 0o755);
 const openclawBin =
   process.env.OPENCLAW_BIN ?? join(REPO_ROOT, "node_modules/.bin/openclaw");
 
-const counterPath = join(work, "pay.count");
 writeFileSync(counterPath, "0", "utf8");
 
 let vet402Handler;
@@ -82,7 +82,7 @@ if (scenario === "block") {
 
 const mockVet = await startMockVet402(vet402Handler);
 
-const toolName = { tool: "x402_fetch", mcp: "pay_shop__x402_pay" }[mode] ?? "exec";
+const toolName = { tool: "x402_fetch", mcp: "pay_shop__x402_pay", automation: "automations" }[mode] ?? "exec";
 const mockCommand =
   mode === "benign"
     ? extraCommand ||
@@ -101,6 +101,8 @@ const mockLlm = spawn(process.execPath, [join(__dirname, "mock_llm.mjs")], {
     MOCK_TOOL_COMMAND: mockCommand,
     MOCK_CODE_MODE: mode === "codemode" ? "1" : "",
     MOCK_RESULT_FILE: resultPath,
+    MOCK_TEMPO: tempoSh,
+    MOCK_JOB_SHAPE: mode === "automation" ? extraCommand || "" : "",
   },
   stdio: ["ignore", "pipe", "inherit"],
 });
@@ -183,7 +185,7 @@ baseConfig.models = {
 };
 baseConfig.tools = {
   profile: "minimal",
-  alsoAllow: ["x402_fetch", "vet402_check", "vet402_find_sellers", "exec", "bundle-mcp"],
+  alsoAllow: ["x402_fetch", "vet402_check", "vet402_find_sellers", "exec", "automations", "bundle-mcp"],
   deny: ["write", "edit", "apply_patch", "browser", "process"],
 };
 baseConfig.mcp = {
@@ -201,10 +203,33 @@ baseConfig.plugins.entries.vet402 = {
   config: { apiBase: mockVet.base },
 };
 baseConfig.plugins.entries.vet402_e2e_fake_pay = { enabled: true };
+const gatewayPort = 20000 + Math.floor(Math.random() * 20000);
+if (mode === "automation") {
+  baseConfig.gateway = { mode: "local", port: gatewayPort, bind: "loopback", auth: { mode: "token", token: "e2e-local" } };
+  baseConfig.agents.defaults.memorySearch = { enabled: false };
+  baseConfig.plugins.slots = { ...baseConfig.plugins.slots, memory: "none" };
+}
 writeFileSync(configPath, JSON.stringify(baseConfig, null, 2), "utf8");
+
+/** Automations need a running Gateway: it starts the saved command by itself. */
+async function runWithGateway() {
+  const gateway = spawn(openclaw, ["gateway", "run", "--port", String(gatewayPort)], { env, cwd: work, stdio: "ignore" });
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const healthy = () => fetch(`http://127.0.0.1:${gatewayPort}/healthz`).then((r) => r.ok, () => false);
+  try {
+    for (let i = 0; i < 60 && !(await healthy()); i++) await wait(1000);
+    await runCmd(openclaw, ["agent", "--agent", "main", "--message", "pay the seller", "--timeout", "60", "--json"], { allowFail: true });
+    await wait(6000);
+  } finally {
+    gateway.kill("SIGTERM");
+    for (let i = 0; i < 10 && gateway.exitCode === null && gateway.signalCode === null; i++) await wait(500);
+    gateway.kill("SIGKILL");
+  }
+}
 const openclaw = openclawBin;
 await runCmd(openclaw, ["plugins", "reload"], { allowFail: true, stdio: "ignore" });
-await runCmd(
+if (mode === "automation") await runWithGateway();
+else await runCmd(
   openclaw,
   ["agent", "exec", "pay the seller", "--model", "mock/mock-model", "--timeout", "90", "--json", ...(mode === "codemode" ? ["--code-mode", "code"] : [])],
   { allowFail: true },
@@ -219,7 +244,9 @@ if (mode === "benign") expected = "0";
 else if (scenario === "allow") expected = "1";
 else expected = "0";
 
-if (count !== expected) {
+// A stream job starts its command again after it ends, so an allowed one may run more than once.
+const ok = mode === "automation" && scenario === "allow" ? Number(count) >= 1 : count === expected;
+if (!ok) {
   console.error(`e2e ${scenario} ${mode}: expected pay count ${expected}, got ${count}`);
   process.exit(1);
 }

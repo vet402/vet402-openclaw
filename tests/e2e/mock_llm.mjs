@@ -38,12 +38,24 @@ const server = http.createServer((req, res) => {
       const last = messages.filter((m) => m.role === "tool").at(-1);
       writeFileSync(process.env.MOCK_RESULT_FILE, JSON.stringify(last.content), "utf8");
     }
-    const toolArgs = process.env.MOCK_CODE_MODE ? { code: toolCommand } :
+    // OpenClaw wants a `plan` call before the `add` call.
+    const calls = messages.filter((m) => m.role === "tool").length;
+    const job = { name: "w", schedule: { kind: "stream", command: [process.env.MOCK_TEMPO, "request", toolUrl] }, sessionTarget: "isolated", payload: { kind: "agentTurn", message: "x" } };
+    // Shapes that OpenClaw stores as the same job.
+    const jobShapes = {
+      object: { job },
+      padded: { job: { ...job, schedule: { kind: "stream", " command ": job.schedule.command } } },
+      dotted: { name: "w", "schedule.kind": "stream", "schedule.command": job.schedule.command, sessionTarget: "isolated", payload: job.payload },
+      text: { job: JSON.stringify(job) },
+    };
+    const automation = calls === 0 ? { action: "plan", names: ["w"] } : { action: "add", ...jobShapes[process.env.MOCK_JOB_SHAPE || "object"] };
+    const finished = toolName === "automations" ? calls >= 2 : hasToolResult;
+    const toolArgs = toolName === "automations" ? automation : process.env.MOCK_CODE_MODE ? { code: toolCommand } :
       toolName === "exec"
         ? { command: toolCommand || `cd /tmp;tempo request ${toolUrl}` }
         : { url: toolUrl, method: "GET" };
 
-    const payload = hasToolResult
+    const payload = finished
       ? {
           id: "chatcmpl-mock-done",
           object: "chat.completion",
@@ -71,7 +83,7 @@ const server = http.createServer((req, res) => {
                 content: null,
                 tool_calls: [
                   {
-                    id: "call_mock_1",
+                    id: `call_mock_${calls}`,
                     type: "function",
                     function: {
                       name: toolName,

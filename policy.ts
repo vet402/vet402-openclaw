@@ -12,7 +12,7 @@ import {
   type Vet402Record,
 } from "./vendor/guard-core/index.js";
 
-export const PLUGIN_VERSION = "0.1.1";
+export const PLUGIN_VERSION = "0.1.2";
 export const USER_AGENT = `vet402-openclaw/${PLUGIN_VERSION}`;
 
 /** Payment tools of OpenClaw plugins and MCP servers (see SOURCES.md). */
@@ -32,6 +32,8 @@ export const DEFAULT_GUARD_TOOLS = [
 export const DEFAULT_WATCH_TOOLS = [] as const;
 /** `exec`, and the names OpenClaw gives its shell on Codex turns. */
 export const DEFAULT_SHELL_TOOLS = ["exec", "gateway_exec", "node_exec", "sandbox_exec"] as const;
+/** OpenClaw starts the commands of these jobs itself, without another tool call. */
+const AUTOMATION_TOOLS = new Set(["automations", "cron"]);
 const PROCESS_TOOLS = new Set(["process", "gateway_process", "sandbox_process"]);
 
 export const URL_TOOL_MAP: ToolUrlMap = {
@@ -285,6 +287,29 @@ function typedText(params: Record<string, unknown>): string {
     .trim();
 }
 
+const shellWord = (word: string): string => `'${word.replaceAll("'", `'\\''`)}'`;
+
+/** Every command in an automation call, wherever the job puts it: OpenClaw also repairs misplaced fields. */
+function jobCommands(value: unknown): string[] {
+  // OpenClaw reads a job sent as JSON text too.
+  if (typeof value === "string" && value.trimStart().startsWith("{")) {
+    try {
+      return jobCommands(JSON.parse(value));
+    } catch {
+      return [];
+    }
+  }
+  if (Array.isArray(value)) return value.flatMap(jobCommands);
+  if (typeof value !== "object" || value === null) return [];
+  return Object.entries(value).flatMap(([raw, v]) => {
+    // OpenClaw also accepts " command " and "schedule.command", and stores both as the job's command.
+    const key = raw.split(".").pop()!.replace(/^[\s"']+|[\s"']+$/g, "");
+    if (key !== "command" && key !== "argv") return jobCommands(v);
+    if (typeof v === "string") return [v];
+    return Array.isArray(v) ? [v.map((word) => shellWord(String(word))).join(" ")] : jobCommands(v);
+  });
+}
+
 async function guardCheck(
   toolName: string,
   args: Record<string, unknown>,
@@ -342,6 +367,18 @@ export async function evaluateBeforeTool(
   if (PROCESS_TOOLS.has(toolName) && shellSet.has("exec")) {
     const typed = typedText(params);
     return typed ? shellCheck(typed, settings, ctx, ledger, signal) : { kind: "pass" };
+  }
+
+  if (toolName === "terminal") {
+    const typed = text(params.action) === "input" ? typedText({ data: params.data }) : "";
+    return typed ? shellCheck(typed, settings, ctx, ledger, signal) : { kind: "pass" };
+  }
+
+  if (AUTOMATION_TOOLS.has(toolName)) {
+    const commands = jobCommands(params);
+    return commands.length
+      ? shellCheck(commands.join("\n"), settings, ctx, ledger, signal)
+      : { kind: "pass" };
   }
 
   if (matches(toolName, shellSet)) {

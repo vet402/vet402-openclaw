@@ -28,6 +28,11 @@ node tests/e2e/run.mjs missing mcp
 node tests/e2e/run.mjs block codemode
 node tests/e2e/run.mjs allow codemode
 node tests/e2e/run.mjs missing codemode
+node tests/e2e/run.mjs block automation
+node tests/e2e/run.mjs allow automation
+node tests/e2e/run.mjs block automation padded
+node tests/e2e/run.mjs block automation dotted
+node tests/e2e/run.mjs block automation text
 node tests/e2e/run.mjs allow benign "git status"
 node tests/e2e/run.mjs allow benign "npm test"
 node tests/e2e/run.mjs allow benign "curl https://example.com"

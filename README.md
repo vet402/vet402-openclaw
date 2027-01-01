@@ -33,7 +33,7 @@ When nobody can approve (cron, heartbeat, headless `agent exec`), rows that woul
 
 `guardTools` are payment tools of OpenClaw plugins and MCP servers (see `SOURCES.md`). `x402_pay` also covers `shop__x402_pay`, on any MCP server.
 
-`shellTools` are `exec` and its Codex names. Payment CLIs (`x402-proxy`, `awal x402 pay`, `tempo request`, `agentcash`, `mppx`, Stripe Link (`link-cli mpp pay`, `link-cli ucp checkout complete`), including `;`, subshells, and `bash -c`) are parsed. Every payment URL is checked; the strictest result wins. Text sent to a running shell in one `process` call (`write`, `paste`, `send-keys`) is parsed the same way. In Code Mode, each tool that the program calls is checked.
+`shellTools` are `exec` and its Codex names. Payment CLIs (`x402-proxy`, `awal x402 pay`, `tempo request`, `agentcash`, `mppx`, Stripe Link (`link-cli mpp pay`, `link-cli ucp checkout complete`), including `;`, subshells, and `bash -c`) are parsed. Every payment URL is checked; the strictest result wins. Text sent to a running shell in one `process` call (`write`, `paste`, `send-keys`) is parsed the same way. Commands in `automations` or `cron` jobs are parsed when the agent saves the job, and text typed into an operator terminal (`terminal` `input`) when the agent sends it. In Code Mode, each tool that the program calls is checked.
 
 A BLOCK record stops a tool in `watchTools` too.
 
@@ -77,11 +77,18 @@ Set under `plugins.entries.vet402.config` in `openclaw.json`. The first four add
 
 ## Limits
 
+- Commands in automations (`automations` and `cron`, including stream, on-exit and command jobs) are checked when the agent saves the job, not each time it runs.
+- An agent that may use the plugins tool, or can write `~/.openclaw/openclaw.json`, can turn this plugin off or change `apiBase`.
 - Only listed tools and payment CLIs are checked. Add other payment tools to `guardTools`, for example `shop__buy` or `wallet__*`.
-- Not seen: a script that pays by itself, a URL another plugin changes, a command typed in several pieces or changed or recalled with keys (Backspace, Up), and text typed into the `terminal` tool or the native Codex shell (`tools.deny: ["process"]` turns that off).
+- Not seen: a script that pays by itself, a URL another plugin changes, a command typed in several pieces or changed or recalled with keys (Backspace, Up) in `process` or `terminal`, text typed into the native Codex shell (`tools.deny: ["process"]` turns that off), and code that `code_execution` runs on xAI's servers.
 - Records without a method count as GET only.
 - An answer is reused for up to five minutes.
 - A payment check stops after 12 seconds, even with a longer `timeoutSeconds`. The payment is not made then, and a second try usually has the answer.
+
+## Changes (0.1.2)
+
+- Commands in `automations` and `cron` jobs are checked when the agent saves the job. In 0.1.1, a job could pay a BLOCK seller.
+- Text that the agent types into an operator terminal is checked.
 
 ## Changes (0.1.1)
 
