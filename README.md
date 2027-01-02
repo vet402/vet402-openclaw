@@ -7,6 +7,8 @@ openclaw plugins install npm:@vet402/openclaw-vet402 --force --accept-capabiliti
 openclaw plugins list | grep vet402
 ```
 
+`--force` confirms a source outside ClawHub. `--accept-capabilities` accepts the tools below. Omit both to be asked.
+
 Try it in chat:
 
 ```text
@@ -17,7 +19,7 @@ Find me a paid API for BTC market data, at most 5 cents.
 
 Stop your agent before it pays an x402 or MPP seller that took money and delivered nothing.
 
-`--force` confirms a source outside ClawHub. `--accept-capabilities` accepts the tools below. Omit both to be asked. If `openclaw plugins doctor` reports a vet402 load error, nothing is checked.
+If `openclaw plugins doctor` reports a vet402 load error, nothing is checked.
 
 Check that it works. Ask your agent to run `tempo request not-a-url`. An approval prompt or an approval error means payments are checked. This command cannot pay.
 
@@ -49,7 +51,7 @@ A BLOCK record stops a tool in `watchTools` too.
 
 ## Tools
 
-- **`vet402_find_sellers`**: sellers that match a task in vet402's purchase index (read-only).
+- **`vet402_find_sellers`**: sellers that delivered to vet402 in the last 30 days, or up to 90 days when none match in 30 (read-only).
 - **`vet402_check`**: payer recommendation for one URL and method (read-only).
 
 ## Approvals and session memory
@@ -99,7 +101,10 @@ Set under `plugins.entries.vet402.config` in `openclaw.json`. The first four add
 
 ## Changes (0.1.4)
 
+- `vet402_find_sellers` now returns sellers from the last 90 days when none match in the last 30. Before, it answered that nothing matched.
+- Search results now include the date of the last delivery, and a note when that is more than 30 days ago or when words from your query were not found.
 - README and tool order lead with seller search, then check before pay.
+- Payment checks are unchanged. Bundled `@vet402/guard-core` is updated (see `CORE_VERSION`).
 
 ## Changes (0.1.3)
 
