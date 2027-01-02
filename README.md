@@ -1,11 +1,21 @@
 # vet402 for OpenClaw
 
-Stop your agent before it pays an x402 or MPP seller that took money and delivered nothing.
+Ask for a job in plain words and your agent gets x402 sellers that vet402 bought from and that returned content. vet402 does not check whether a match fits your task. Not every job has a seller in the index.
 
 ```bash
 openclaw plugins install npm:@vet402/openclaw-vet402 --force --accept-capabilities
 openclaw plugins list | grep vet402
 ```
+
+Try it in chat:
+
+```text
+Find me a paid API for BTC market data, at most 5 cents.
+```
+
+## Check before you pay
+
+Stop your agent before it pays an x402 or MPP seller that took money and delivered nothing.
 
 `--force` confirms a source outside ClawHub. `--accept-capabilities` accepts the tools below. Omit both to be asked. If `openclaw plugins doctor` reports a vet402 load error, nothing is checked.
 
@@ -33,14 +43,14 @@ When nobody can approve (cron, heartbeat, headless `agent exec`), rows that woul
 
 `guardTools` are payment tools of OpenClaw plugins and MCP servers (see `SOURCES.md`). `x402_pay` also covers `shop__x402_pay`, on any MCP server.
 
-`shellTools` are `exec` and its Codex names. Payment CLIs (`x402-proxy`, `awal x402 pay`, `tempo request`, `agentcash`, `mppx`, Stripe Link (`link-cli mpp pay`, `link-cli ucp checkout complete`), including `;`, subshells, and `bash -c`) are parsed. Every payment URL is checked; the strictest result wins. Text sent to a running shell in one `process` call (`write`, `paste`, `send-keys`) is parsed the same way. Commands in `automations` or `cron` jobs are parsed when the agent saves the job, and text typed into an operator terminal (`terminal` `input`) when the agent sends it. In Code Mode, each tool that the program calls is checked.
+`shellTools` are `exec` and its Codex names. Payment CLIs (`x402-proxy`, `awal x402 pay`, `tempo request`, `agentcash`, `mppx`, Stripe Link (`link-cli mpp pay`, `link-cli ucp checkout complete`), including `;`, subshells, and `bash -c`) are parsed. Every payment URL is checked. The strictest result wins. Text sent to a running shell in one `process` call (`write`, `paste`, `send-keys`) is parsed the same way. Commands in `automations` or `cron` jobs are parsed when the agent saves the job, and text typed into an operator terminal (`terminal` `input`) when the agent sends it. In Code Mode, each tool that the program calls is checked.
 
 A BLOCK record stops a tool in `watchTools` too.
 
 ## Tools
 
+- **`vet402_find_sellers`**: sellers that match a task in vet402's purchase index (read-only).
 - **`vet402_check`**: payer recommendation for one URL and method (read-only).
-- **`vet402_find_sellers`**: sellers vet402 paid and got delivery from in the last 30 days.
 
 ## Approvals and session memory
 
@@ -55,7 +65,7 @@ Up to two GET requests per new URL and method:
 
 Of the URL, only scheme, host, port, and path are sent. `vet402_find_sellers` sends the words you search for. Redirects are not followed. `User-Agent` is `vet402-openclaw/<version>`.
 
-Free key: https://vet402.com/signup. Set it as `apiKey`. It is not logged or cached. Without a key, lookups per day are limited (HTTP 402 or 429); the plugin then asks.
+Free key: https://vet402.com/signup. Set it as `apiKey`. It is not logged or cached. Without a key, lookups per day are limited (HTTP 402 or 429). The plugin then asks.
 
 BLOCK answers are kept on disk in `cacheDir`, mode `0600`, bare URLs only.
 
@@ -84,6 +94,10 @@ Set under `plugins.entries.vet402.config` in `openclaw.json`. The first four add
 - Records without a method count as GET only.
 - An answer is reused for up to five minutes.
 - A payment check stops after 12 seconds, even with a longer `timeoutSeconds`. The payment is not made then, and a second try usually has the answer.
+
+## Changes (0.1.4)
+
+- README and tool order lead with seller search, then check before pay.
 
 ## Changes (0.1.3)
 

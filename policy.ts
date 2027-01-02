@@ -12,7 +12,7 @@ import {
   type Vet402Record,
 } from "./vendor/guard-core/index.js";
 
-export const PLUGIN_VERSION = "0.1.3";
+export const PLUGIN_VERSION = "0.1.4";
 export const USER_AGENT = `vet402-openclaw/${PLUGIN_VERSION}`;
 
 /** Payment tools of OpenClaw plugins and MCP servers (see SOURCES.md). */

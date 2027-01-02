@@ -59,7 +59,7 @@ describe("automation job commands", () => {
 
   for (const [name, params] of Object.entries({
     "a padded key": { job: { " schedule ": { kind: "stream", command: cmd } } },
-    "a command after an open here-document": { command: cmd.join(" "), job: undefined, schedule: { kind: "stream", command: "cat <<X" } },
+    "a command after an open here-document": { job: undefined, schedule: { kind: "stream", command: "cat <<X" }, command: cmd.join(" ") },
     "text sent to a shell": { job: { payload: { kind: "command", argv: ["sh"], input: cmd.join(" ") } } },
     "a dotted key": { "schedule.kind": "stream", "schedule.command": cmd },
     "a quoted dotted key": { '"job.schedule.command"': cmd },
