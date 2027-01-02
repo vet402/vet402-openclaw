@@ -11,6 +11,6 @@
     "allowImportingTsExtensions": true,
     "rewriteRelativeImportExtensions": true
   },
-  "include": ["index.ts", "policy.ts"],
+  "include": ["index.ts", "policy.ts", "find_format.ts"],
   "exclude": ["tests", "vendor", "node_modules", "dist"]
 }

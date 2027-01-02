@@ -8,7 +8,6 @@ import {
   configureClient,
   find,
   normalizeMethod,
-  type FindSellersResult,
 } from "./vendor/guard-core/index.js";
 import {
   evaluateBeforeTool,
@@ -19,6 +18,7 @@ import {
   USER_AGENT,
   type HookDecision,
 } from "./policy.ts";
+import { formatFindPayload } from "./find_format.ts";
 const CHECK_SCHEMA = {
   type: "object",
   properties: {
@@ -95,29 +95,6 @@ function applyConfig(pluginConfig: Record<string, unknown>): void {
   configureClient(partial);
 }
 
-function formatFind(result: FindSellersResult): string {
-  if (result.unavailable) {
-    return JSON.stringify({
-      query: result.query,
-      unavailable: true,
-      sellers: [],
-      none: false,
-    });
-  }
-  if (result.none) {
-    return JSON.stringify({
-      query: result.query,
-      none: true,
-      sellers: [],
-    });
-  }
-  return JSON.stringify({
-    query: result.query,
-    none: false,
-    sellers: result.sellers,
-  });
-}
-
 export default definePluginEntry({
   id: "vet402",
   name: "vet402",
@@ -143,7 +120,7 @@ export default definePluginEntry({
           const query = typeof raw.query === "string" ? raw.query.trim() : "";
           const result = await find(query, signal);
           return {
-            content: [{ type: "text" as const, text: formatFind(result) }],
+            content: [{ type: "text" as const, text: JSON.stringify(formatFindPayload(result)) }],
             details: result,
           };
         },

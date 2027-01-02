@@ -1,6 +1,6 @@
 # vet402 for OpenClaw
 
-Ask for a job in plain words and your agent gets x402 sellers that vet402 bought from and that returned content. vet402 does not check whether a match fits your task. Not every job has a seller in the index.
+Ask for a job in plain words and your agent gets x402 sellers that vet402 bought from and that returned content. Each one comes with its price, the date content last came back, and a link to the purchase record.
 
 ```bash
 openclaw plugins install npm:@vet402/openclaw-vet402 --force --accept-capabilities
@@ -87,6 +87,8 @@ Set under `plugins.entries.vet402.config` in `openclaw.json`. The first four add
 
 ## Limits
 
+- vet402 does not check whether a match fits your task.
+- Not every job has a seller in the index.
 - Commands in automations (`automations` and `cron`, including stream, on-exit and command jobs) are checked when the agent saves the job, not each time it runs.
 - An agent that may use the plugins tool, or can write `~/.openclaw/openclaw.json`, can turn this plugin off or change `apiBase`.
 - Only listed tools and payment CLIs are checked. Add other payment tools to `guardTools`, for example `shop__buy` or `wallet__*`.
